@@ -1,0 +1,14 @@
+# Runtime
+requests==2.32.3
+
+# Mock API (dev only, but kept here so the repo runs with one install)
+fastapi==0.115.6
+uvicorn==0.34.0
+
+# Tests
+pytest==8.3.4
+pytest-cov==6.0.0
+responses==0.25.3
+duckdb==1.4.1
+dbt-core==1.12.3
+dbt-duckdb==1.11.0

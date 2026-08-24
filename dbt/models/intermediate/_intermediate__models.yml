@@ -1,0 +1,17 @@
+version: 2
+
+models:
+  - name: int_facility_running_balance
+    description: "**Grain: one row per facility per transaction.** Running principal from the ledger."
+    columns:
+      - name: transaction_id
+        tests: [unique, not_null]
+
+  - name: int_borrower_exposure
+    description: "**Grain: one row per borrower.** Exposure and portfolio concentration."
+    columns:
+      - name: borrower_id
+        tests: [unique, not_null]
+      - name: pct_of_portfolio_outstanding
+        tests:
+          - not_null

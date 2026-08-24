@@ -1,0 +1,103 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: "Date dimension. **Grain: one row per calendar day.**"
+    columns:
+      - name: date_key
+        tests: [unique, not_null]
+
+  - name: dim_borrower
+    description: >
+      Borrower dimension, Type 2.
+      **Grain: one row per borrower per version.** Exactly one current row per borrower.
+    columns:
+      - name: borrower_key
+        description: "Surrogate key: borrower_id + valid_from."
+        tests: [unique, not_null]
+      - name: borrower_id
+        tests: [not_null]
+      - name: risk_rating
+        tests:
+          - accepted_values:
+              values: [1, 2, 3, 4, 5]
+      - name: risk_category
+        tests:
+          - accepted_values:
+              values: ['PASS', 'WATCH', 'SUBSTANDARD', 'DOUBTFUL']
+
+  - name: dim_facility
+    description: >
+      Facility dimension, Type 2.
+      **Grain: one row per facility per version.** Exactly one current row per facility.
+    columns:
+      - name: facility_key
+        tests: [unique, not_null]
+      - name: facility_id
+        tests: [not_null]
+      - name: facility_status
+        tests:
+          - accepted_values:
+              values: ['ACTIVE', 'PAID_OFF', 'DEFAULT', 'FORBEARANCE']
+      - name: maturity_bucket
+        tests:
+          - accepted_values:
+              values: ['MATURED', '0-90_DAYS', '91-365_DAYS', 'OVER_1_YEAR']
+      - name: borrower_id
+        tests:
+          - relationships:
+              to: ref('dim_borrower')
+              field: borrower_id
+
+  - name: fct_loan_transaction
+    description: >
+      Transaction fact. **Grain: one row per transaction.**
+      Incremental with a two-day overlap window; merge on transaction_id makes
+      re-runs idempotent.
+    columns:
+      - name: transaction_id
+        tests: [unique, not_null]
+      - name: facility_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_facility')
+              field: facility_id
+      - name: transaction_type
+        tests:
+          - accepted_values:
+              values: ['DRAW', 'REPAYMENT', 'INTEREST_ACCRUAL', 'FEE', 'PRINCIPAL_PAYDOWN']
+      - name: amount
+        tests: [not_null]
+
+  - name: fct_facility_daily
+    description: >
+      Periodic snapshot fact. **Grain: one row per facility per calendar day**
+      between origination and the earlier of maturity or today.
+      Answers point-in-time questions the source system cannot.
+    columns:
+      - name: facility_daily_key
+        tests: [unique, not_null]
+      - name: facility_id
+        tests: [not_null]
+      - name: date_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('dim_date')
+              field: date_key
+
+  - name: fct_data_quality_exception
+    description: >
+      Business-rule exceptions. **Grain: one row per rule per entity per run.**
+      Distinct from dbt tests: these are findings routed to a human, not reasons
+      to fail the build.
+    columns:
+      - name: exception_key
+        tests: [unique, not_null]
+      - name: severity
+        tests:
+          - accepted_values:
+              values: ['HIGH', 'MEDIUM', 'LOW']
+      - name: rule_code
+        tests: [not_null]

@@ -1,0 +1,40 @@
+version: 2
+
+sources:
+  - name: raw
+    description: >
+      Landed source data from the loan servicing API. Written by
+      scripts/load_raw.py and never modified in place — this layer exists so the
+      warehouse can be rebuilt without re-requesting data from the vendor.
+    schema: raw
+    tables:
+      - name: raw_borrowers
+        description: "Borrower master. Grain: one row per borrower, current version."
+        loaded_at_field: _loaded_at
+        freshness:
+          warn_after: {count: 12, period: hour}
+          error_after: {count: 36, period: hour}
+        columns:
+          - name: borrower_id
+            tests: [unique, not_null]
+
+      - name: raw_facilities
+        description: "Credit facilities. Grain: one row per facility, current version."
+        loaded_at_field: _loaded_at
+        freshness:
+          warn_after: {count: 12, period: hour}
+          error_after: {count: 36, period: hour}
+        columns:
+          - name: facility_id
+            tests: [unique, not_null]
+          - name: borrower_id
+            tests: [not_null]
+
+      - name: raw_transactions
+        description: "Facility transactions. Grain: one row per transaction."
+        loaded_at_field: _loaded_at
+        columns:
+          - name: transaction_id
+            tests: [unique, not_null]
+          - name: facility_id
+            tests: [not_null]

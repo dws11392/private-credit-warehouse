@@ -29,3 +29,7 @@ profiles.yml
 Thumbs.db
 .vscode/
 .idea/
+
+# Local warehouse build artifacts
+*.duckdb
+*.duckdb.wal
